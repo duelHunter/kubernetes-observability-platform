@@ -57,7 +57,7 @@ app.get("/health", (req, res) => {
 // Inspect the responding Pod
 app.get("/api/info", (req, res) => {
   res.json({
-    message: "Monitoring API is running",
+    message: "Monitoring API is running...yeah...",
     hostname: os.hostname(),
     timestamp: new Date().toISOString()
   });
