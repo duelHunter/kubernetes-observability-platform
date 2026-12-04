@@ -12,7 +12,6 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository_owner }}/monitoring-api
 
 jobs:
 
@@ -20,25 +19,33 @@ jobs:
   build:
     name: Build and Push Image
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.image.outputs.image }}
 
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
 
+      # Docker image names must be lowercase, but the owner is "duelHunter"
+      - name: Compute lowercase image name
+        id: image
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=${{ env.REGISTRY }}/${OWNER}/monitoring-api:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
       - name: Login to GHCR
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
+          registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ./app
           push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/monitoring-api:${{ github.sha }}
+          tags: ${{ steps.image.outputs.image }}
 
   # CD: Deploy to Kubernetes on your VM
   deploy:
@@ -50,7 +57,7 @@ jobs:
       - name: Update Kubernetes Deployment
         run: |
           kubectl set image deployment/monitoring-api \
-            monitoring-api=ghcr.io/${{ github.repository_owner }}/monitoring-api:${{ github.sha }}
+            monitoring-api=${{ needs.build.outputs.image }}
 
       - name: Wait for rollout
         run: |
