@@ -1,0 +1,63 @@
+
+name: Monitoring Platform CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/monitoring-api
+
+jobs:
+
+  # CI: Build and publish Docker image
+  build:
+    name: Build and Push Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/monitoring-api:${{ github.sha }}
+
+  # CD: Deploy to Kubernetes on your VM
+  deploy:
+    name: Deploy to Kubernetes
+    needs: build
+    runs-on: self-hosted
+
+    steps:
+      - name: Update Kubernetes Deployment
+        run: |
+          kubectl set image deployment/monitoring-api \
+            monitoring-api=ghcr.io/${{ github.repository_owner }}/monitoring-api:${{ github.sha }}
+
+      - name: Wait for rollout
+        run: |
+          kubectl rollout status deployment/monitoring-api \
+            --timeout=180s
+
+      - name: Check deployment
+        run: |
+          kubectl get pods
+          kubectl get services
