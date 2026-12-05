@@ -55,7 +55,8 @@ jobs:
 
     steps:
       - name: Check cluster is reachable
-        run: kubectl cluster-info || { echo "Cluster down - run: minikube start -p sre-lab"; exit 1; }
+        run: |
+          kubectl cluster-info || { echo "Cluster down - run: minikube start -p sre-lab"; exit 1; }
 
       - name: Update Kubernetes Deployment
         run: |
