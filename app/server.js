@@ -2,6 +2,16 @@
 const express = require("express");
 const os = require("os");
 const { Pool } = require("pg");
+const client = require("@prometheus-io/client");
+
+
+//for the prometheus client metrics
+const register = new client.Registry();
+
+client.collectDefaultMetrics({
+  register,
+  prefix: "monitoring_api_"
+});
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -20,6 +30,17 @@ app.use(express.json());
 
 app.get("/", (req, res) => {
   res.send("Kubernetes Monitoring API");
+});
+
+// Prometheus metrics endpoint
+app.get("/metrics", async (req, res) => {
+  try {
+    res.set("Content-Type", register.contentType);
+    res.end(await register.metrics());
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Metrics error");
+  }
 });
 
 // Liveness: Is Node.js responsive?
