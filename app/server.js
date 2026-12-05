@@ -13,8 +13,37 @@ client.collectDefaultMetrics({
   prefix: "monitoring_api_"
 });
 
+// HTTP request metrics
+const httpRequestsTotal = new client.Counter({
+  name: "http_requests_total",
+  help: "Total number of HTTP requests",
+  labelNames: ["method", "route", "status_code"],
+  registers: [register]
+});
+
+const httpRequestDuration = new client.Histogram({
+  name: "http_request_duration_seconds",
+  help: "HTTP request duration in seconds",
+  labelNames: ["method", "route", "status_code"],
+  buckets: [0.005, 0.01, 0.05, 0.1, 0.3, 0.5, 1, 2, 5],
+  registers: [register]
+});
+
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Record every request once the response is sent
+app.use((req, res, next) => {
+  const endTimer = httpRequestDuration.startTimer();
+  res.on("finish", () => {
+    // Use the route pattern (e.g. /api/info), not the raw URL, to keep label cardinality low
+    const route = req.route ? req.baseUrl + req.route.path : "unmatched";
+    const labels = { method: req.method, route, status_code: res.statusCode };
+    httpRequestsTotal.inc(labels);
+    endTimer(labels);
+  });
+  next();
+});
 
 // PostgreSQL connection pool
 const pool = new Pool({
