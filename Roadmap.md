@@ -46,7 +46,7 @@ helm status monitoring -n monitoring
 - [x] Build an Express API with `/health/live`, `/health/ready`, `/api/info`, `/api/db-check`, and `/api/readings`.
 - [x] Prepare an instrumented `server.js` exposing `/metrics` (deployment/collection should be verified).
 - [x] Create PostgreSQL StatefulSet, a new database, and persistent storage (lab steps established).
-- [ ] Confirm the latest `monitoring-api:v4` is running and returning metrics in `sre-lab`.
+- [x] Confirm the latest `monitoring-api:v4` is running and returning metrics in `sre-lab`.
 
 ```bash
 # API image
@@ -76,10 +76,10 @@ curl http://localhost:8080/metrics
 
 ## Phase 4 — Metrics Collection
 
-- [ ] Create and verify a `ServiceMonitor` for the API's `/metrics` endpoint.
-- [ ] Confirm its target is `UP` in Prometheus.
+- [x] Create and verify a `ServiceMonitor` for the API's `/metrics` endpoint.
+- [x] Confirm its target is `UP` in Prometheus.
 - [x] Learn Pod/Service DNS and basic monitoring components.
-- [ ] Explore PromQL against live application and infrastructure data.
+- [x] Explore PromQL against live application and infrastructure data.
 
 ```bash
 # Prometheus UI, in a separate terminal
